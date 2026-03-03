@@ -57,7 +57,7 @@ export default function UserDashboard() {
                 <p className="text-muted">{item.shop?.shopName}</p>
                 <div className="card-meta">
                   <span className={`badge ${item.isAvailable ? "badge-green" : "badge-red"}`}>
-                    {item.isAvailable ? `In Stock (${item.quantity})` : "Out of Stock"}
+                    {item.isAvailable ? "Available" : "Out of Stock"}
                   </span>
                 </div>
                 {item.shop?.location?.coordinates && (

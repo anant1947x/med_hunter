@@ -10,7 +10,7 @@ const { authenticate, authorize } = require("../middleware/auth");
 // ──────────────────────────────────────────────
 router.post("/", authenticate, authorize("SHOP"), async (req, res) => {
   try {
-    const { name, quantity } = req.body;
+    const { name } = req.body;
     if (!name)
       return res.status(400).json({ message: "Medicine name is required" });
 
@@ -33,8 +33,7 @@ router.post("/", authenticate, authorize("SHOP"), async (req, res) => {
     const inventory = await Inventory.create({
       shop: shop._id,
       medicine: medicine._id,
-      quantity: quantity || 0,
-      isAvailable: (quantity || 0) > 0
+      isAvailable: true
     });
 
     res.status(201).json({
@@ -66,9 +65,9 @@ router.get("/my-inventory", authenticate, authorize("SHOP"), async (req, res) =>
 });
 
 // ──────────────────────────────────────────────
-//  UPDATE STOCK  (Shop owner)
+//  TOGGLE AVAILABILITY  (Shop owner)
 //  PATCH /api/medicine/:inventoryId/stock
-//  Body: { quantity: 0, isAvailable: false }
+//  Body: { isAvailable: true/false }
 // ──────────────────────────────────────────────
 router.patch("/:inventoryId/stock", authenticate, authorize("SHOP"), async (req, res) => {
   try {
@@ -78,16 +77,15 @@ router.patch("/:inventoryId/stock", authenticate, authorize("SHOP"), async (req,
     const inv = await Inventory.findOne({ _id: req.params.inventoryId, shop: shop._id });
     if (!inv) return res.status(404).json({ message: "Inventory item not found" });
 
-    if (req.body.quantity !== undefined) {
-      inv.quantity = req.body.quantity;
-      inv.isAvailable = req.body.quantity > 0;
-    }
     if (req.body.isAvailable !== undefined) {
       inv.isAvailable = req.body.isAvailable;
+    } else {
+      // Toggle if no value provided
+      inv.isAvailable = !inv.isAvailable;
     }
 
     await inv.save();
-    res.json({ message: "Stock updated", inventory: inv });
+    res.json({ message: "Availability updated", inventory: inv });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -105,7 +103,6 @@ router.patch("/:inventoryId/out-of-stock", authenticate, authorize("SHOP"), asyn
     const inv = await Inventory.findOne({ _id: req.params.inventoryId, shop: shop._id });
     if (!inv) return res.status(404).json({ message: "Inventory item not found" });
 
-    inv.quantity = 0;
     inv.isAvailable = false;
     await inv.save();
 

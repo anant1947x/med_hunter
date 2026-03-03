@@ -152,18 +152,16 @@ export default function AdminShops() {
                 <thead>
                   <tr>
                     <th>Medicine</th>
-                    <th>Qty</th>
-                    <th>Available</th>
+                    <th>Status</th>
                   </tr>
                 </thead>
                 <tbody>
                   {viewInventory.items.map((i) => (
                     <tr key={i._id}>
                       <td>{i.medicine?.name}</td>
-                      <td>{i.quantity}</td>
                       <td>
                         <span className={`badge ${i.isAvailable ? "badge-green" : "badge-red"}`}>
-                          {i.isAvailable ? "Yes" : "No"}
+                          {i.isAvailable ? "Available" : "Empty"}
                         </span>
                       </td>
                     </tr>

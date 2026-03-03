@@ -12,10 +12,6 @@ const inventorySchema = new mongoose.Schema(
     ref: "Medicine",
     required: true
   },
-  quantity: {
-    type: Number,
-    default: 0
-  },
   isAvailable: {
     type: Boolean,
     default: true

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import API from "../../api/axios";
 import toast from "react-hot-toast";
-import { Package, Plus, Trash2, AlertCircle, RefreshCw } from "lucide-react";
+import { Package, Plus, Trash2, RefreshCw } from "lucide-react";
 
 export default function ShopDashboard() {
   const [inventory, setInventory] = useState([]);
@@ -9,7 +9,6 @@ export default function ShopDashboard() {
 
   // Add medicine form
   const [medName, setMedName] = useState("");
-  const [medQty, setMedQty] = useState(0);
   const [adding, setAdding] = useState(false);
 
   const fetchInventory = useCallback(async () => {
@@ -32,10 +31,9 @@ export default function ShopDashboard() {
     if (!medName.trim()) return;
     setAdding(true);
     try {
-      await API.post("/medicine", { name: medName, quantity: Number(medQty) });
+      await API.post("/medicine", { name: medName });
       toast.success("Medicine added!");
       setMedName("");
-      setMedQty(0);
       fetchInventory();
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to add");
@@ -44,10 +42,10 @@ export default function ShopDashboard() {
     }
   };
 
-  const updateStock = async (id, quantity) => {
+  const toggleAvailability = async (id, currentStatus) => {
     try {
-      await API.patch(`/medicine/${id}/stock`, { quantity: Number(quantity) });
-      toast.success("Stock updated");
+      await API.patch(`/medicine/${id}/stock`, { isAvailable: !currentStatus });
+      toast.success(!currentStatus ? "Marked as available" : "Marked as empty");
       fetchInventory();
     } catch (err) {
       toast.error("Update failed");
@@ -96,14 +94,6 @@ export default function ShopDashboard() {
               placeholder="Medicine name"
               required
             />
-            <input
-              type="number"
-              value={medQty}
-              onChange={(e) => setMedQty(e.target.value)}
-              placeholder="Qty"
-              min={0}
-              style={{ width: "100px" }}
-            />
             <button type="submit" className="btn btn-primary" disabled={adding}>
               {adding ? "Adding…" : "Add"}
             </button>
@@ -123,7 +113,6 @@ export default function ShopDashboard() {
             <thead>
               <tr>
                 <th>Medicine</th>
-                <th>Quantity</th>
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
@@ -133,46 +122,18 @@ export default function ShopDashboard() {
                 <tr key={item._id}>
                   <td><strong>{item.medicine?.name}</strong></td>
                   <td>
-                    <input
-                      type="number"
-                      className="inline-input"
-                      defaultValue={item.quantity}
-                      min={0}
-                      onBlur={(e) => {
-                        if (Number(e.target.value) !== item.quantity)
-                          updateStock(item._id, e.target.value);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.target.blur();
-                        }
-                      }}
-                    />
-                  </td>
-                  <td>
                     <span className={`badge ${item.isAvailable ? "badge-green" : "badge-red"}`}>
-                      {item.isAvailable ? "In Stock" : "Out of Stock"}
+                      {item.isAvailable ? "Available" : "Empty"}
                     </span>
                   </td>
                   <td className="actions">
-                    {item.isAvailable && (
-                      <button
-                        className="btn btn-sm btn-warning"
-                        onClick={() => markOutOfStock(item._id)}
-                        title="Mark out of stock"
-                      >
-                        <AlertCircle size={14} /> Empty
-                      </button>
-                    )}
-                    {!item.isAvailable && (
-                      <button
-                        className="btn btn-sm btn-success"
-                        onClick={() => updateStock(item._id, 10)}
-                        title="Restock"
-                      >
-                        <RefreshCw size={14} /> Restock
-                      </button>
-                    )}
+                    <button
+                      className={`btn btn-sm ${item.isAvailable ? "btn-warning" : "btn-success"}`}
+                      onClick={() => toggleAvailability(item._id, item.isAvailable)}
+                      title={item.isAvailable ? "Mark as empty" : "Mark as available"}
+                    >
+                      <RefreshCw size={14} /> {item.isAvailable ? "Mark Empty" : "Mark Available"}
+                    </button>
                     <button
                       className="btn btn-sm btn-danger"
                       onClick={() => removeMedicine(item._id)}
