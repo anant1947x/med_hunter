@@ -120,7 +120,8 @@ export default function UserDashboard() {
   const mapRoutes = combo
     ? [
         {
-          points: combo.routePoints,
+          // Use real road geometry if available, otherwise fall back to straight-line waypoints
+          points: combo.roadGeometry || combo.routePoints,
           color: COMBO_COLORS[selectedCombo % COMBO_COLORS.length],
           label: `Route ${selectedCombo + 1}`,
         },
@@ -185,8 +186,8 @@ export default function UserDashboard() {
         <div className="smart-results">
           <div className="results-meta">
             <span>Searched: <strong>{(result.searched || []).join(", ") || "—"}</strong></span>
-            <span>Shops in range: <strong>{result.totalShopsInRange ?? 0}</strong></span>
-            <span>With stock: <strong>{result.shopsWithStock ?? 0}</strong></span>
+            <span>Total shops near you: <strong>{result.totalShopsInRange ?? 0}</strong></span>
+            <span>Shops with your medicines: <strong>{result.shopsWithStock ?? 0}</strong></span>
           </div>
 
           {result.count === 0 ? (
@@ -223,7 +224,10 @@ export default function UserDashboard() {
                         #{c.rank}
                       </span>
                       <span className="combo-type badge badge-gray">{c.type}</span>
-                      <span className="combo-distance">{c.routeDistanceKm} km route</span>
+                      <span className="combo-distance">
+                        🛣️ {c.roadDistanceKm} km
+                        {c.roadDurationMin != null && ` · ~${c.roadDurationMin} min`}
+                      </span>
                     </div>
 
                     {/* Coverage bar */}

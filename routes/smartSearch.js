@@ -4,6 +4,35 @@ const Medicine = require("../models/Medicine");
 const Inventory = require("../models/Inventory");
 const Shop = require("../models/Shop");
 
+/* ── Fetch road route from OSRM (free, no API key) ── */
+async function fetchRoadRoute(waypoints) {
+  // waypoints = [{lat, lng}, {lat, lng}, ...]
+  if (waypoints.length < 2) return null;
+
+  // OSRM expects lng,lat (not lat,lng)
+  const coords = waypoints.map((w) => `${w.lng},${w.lat}`).join(";");
+  const url = `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=false`;
+
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.code !== "Ok" || !data.routes || data.routes.length === 0) return null;
+
+    const route = data.routes[0];
+    return {
+      // GeoJSON coordinates are [lng, lat] → convert to {lat, lng}
+      geometry: route.geometry.coordinates.map(([lng, lat]) => ({ lat, lng })),
+      distanceMetres: route.distance,      // real road distance in metres
+      distanceKm: (route.distance / 1000).toFixed(2),
+      durationSeconds: route.duration,     // estimated drive time in seconds
+      durationMin: Math.round(route.duration / 60),
+    };
+  } catch (err) {
+    console.error("OSRM fetch error:", err.message);
+    return null;
+  }
+}
+
 // ──────────────────────────────────────────────
 //  SMART MULTI-MEDICINE SEARCH WITH ROUTE OPTIMISATION
 //  POST /api/medicine/smart-search
@@ -433,38 +462,58 @@ router.post("/", async (req, res) => {
     const requiredSet = new Set(normalizedNames);
     const combos = findCombos(shopNodes, requiredSet, userLat, userLng);
 
-    // 6. Format response
-    const formattedCombos = combos.map((c, idx) => ({
-      rank: idx + 1,
-      type: c.type,
-      score: Math.round(c.score * 100) / 100,
-      routeDistance: Math.round(c.routeDistance),
-      routeDistanceKm: (c.routeDistance / 1000).toFixed(2),
-      sameDirection: c.sameDirection,
-      directionSpread: Math.round(c.directionSpread || 0),
-      coveredMedicines: c.coveredMedicines,
-      missingMedicines: c.missingMedicines,
-      coveragePercent: Math.round(
-        (c.coveredMedicines.length / normalizedNames.length) * 100
-      ),
-      shops: c.shops.map((s) => ({
-        shopId: s.shopId,
-        shopName: s.shopName,
-        shopPhoto: s.shopPhoto,
-        ownerName: s.ownerName,
-        lat: s.lat,
-        lng: s.lng,
-        distance: Math.round(s.distance),
-        distanceKm: (s.distance / 1000).toFixed(2),
-        medicines: s.medicineNames,
-        coveredSearchTerms: [...s.medicineSet],
-      })),
-      // Route waypoints for map polyline (user → shop1 → shop2 → ...)
-      routePoints: [
-        { lat: userLat, lng: userLng, label: "You" },
-        ...c.shops.map((s) => ({ lat: s.lat, lng: s.lng, label: s.shopName })),
-      ],
-    }));
+    // 6. Fetch real road routes from OSRM for each combo
+    const formattedCombos = [];
+    for (let idx = 0; idx < combos.length; idx++) {
+      const c = combos[idx];
+
+      // Build waypoints: user → shop1 → shop2 → ...
+      const waypoints = [
+        { lat: userLat, lng: userLng },
+        ...c.shops.map((s) => ({ lat: s.lat, lng: s.lng })),
+      ];
+
+      // Fetch real road route from OSRM
+      const roadRoute = await fetchRoadRoute(waypoints);
+
+      formattedCombos.push({
+        rank: idx + 1,
+        type: c.type,
+        score: Math.round(c.score * 100) / 100,
+        // Straight-line (haversine) distances as fallback
+        routeDistance: Math.round(c.routeDistance),
+        routeDistanceKm: (c.routeDistance / 1000).toFixed(2),
+        // Real road distance & duration
+        roadDistanceKm: roadRoute ? roadRoute.distanceKm : (c.routeDistance / 1000).toFixed(2),
+        roadDurationMin: roadRoute ? roadRoute.durationMin : null,
+        sameDirection: c.sameDirection,
+        directionSpread: Math.round(c.directionSpread || 0),
+        coveredMedicines: c.coveredMedicines,
+        missingMedicines: c.missingMedicines,
+        coveragePercent: Math.round(
+          (c.coveredMedicines.length / normalizedNames.length) * 100
+        ),
+        shops: c.shops.map((s) => ({
+          shopId: s.shopId,
+          shopName: s.shopName,
+          shopPhoto: s.shopPhoto,
+          ownerName: s.ownerName,
+          lat: s.lat,
+          lng: s.lng,
+          distance: Math.round(s.distance),
+          distanceKm: (s.distance / 1000).toFixed(2),
+          medicines: s.medicineNames,
+          coveredSearchTerms: [...s.medicineSet],
+        })),
+        // Waypoints for fallback straight-line polyline
+        routePoints: [
+          { lat: userLat, lng: userLng, label: "You" },
+          ...c.shops.map((s) => ({ lat: s.lat, lng: s.lng, label: s.shopName })),
+        ],
+        // Detailed road geometry from OSRM (hundreds of points following the road)
+        roadGeometry: roadRoute ? roadRoute.geometry : null,
+      });
+    }
 
     res.json({
       count: formattedCombos.length,

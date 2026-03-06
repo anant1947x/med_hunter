@@ -1,6 +1,10 @@
 import axios from "axios";
 
-const API = axios.create({ baseURL: "/api" });
+// In dev: Vite proxy handles /api → localhost:8080
+// In prod: VITE_API_URL = https://your-render-backend.onrender.com/api
+const API = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || "/api",
+});
 
 // Attach token to every request automatically
 API.interceptors.request.use((config) => {

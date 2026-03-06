@@ -7,7 +7,22 @@ const seedAdmin = require("./utils/seedAdmin");
 const app = express();
 
 // ─── Middleware ──────────────────────────────
-app.use(cors());
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:5174",
+  process.env.FRONTEND_URL,       // e.g. https://med-hunter.vercel.app
+].filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, cb) => {
+      // allow requests with no origin (curl, Postman, server-to-server)
+      if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+      cb(null, true); // be permissive for now; tighten later if needed
+    },
+    credentials: true,
+  })
+);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

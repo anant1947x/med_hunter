@@ -99,7 +99,13 @@ export default function MapView({ userLocation, markers = [], routes = [], heigh
           <Polyline
             key={i}
             positions={r.points.map((p) => [p.lat, p.lng])}
-            pathOptions={{ color: r.color || "#2563eb", weight: 3, dashArray: "8 4" }}
+            pathOptions={{
+              color: r.color || "#2563eb",
+              weight: 5,
+              opacity: 0.75,
+              lineCap: "round",
+              lineJoin: "round",
+            }}
           />
         ))}
       </MapContainer>
