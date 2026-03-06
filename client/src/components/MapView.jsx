@@ -1,11 +1,11 @@
-import { useMemo } from "react";
+import { useEffect } from "react";
 import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, useMap } from "react-leaflet";
 import L from "./leafletFix";
 
 // Auto-fit map bounds to markers
 function FitBounds({ positions }) {
   const map = useMap();
-  useMemo(() => {
+  useEffect(() => {
     if (positions.length > 0) {
       const bounds = L.latLngBounds(positions.map((p) => [p.lat, p.lng]));
       map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });

@@ -3,7 +3,7 @@ import { useAuth } from "../../context/AuthContext";
 import API from "../../api/axios";
 import toast from "react-hot-toast";
 import {
-  Search, MapPin, Package, Navigation, X, Plus, Route, ShoppingBag, AlertTriangle,
+  Search, MapPin, Package, Navigation, X, Plus, Route as RouteIcon, ShoppingBag, AlertTriangle,
 } from "lucide-react";
 import MapView from "../../components/MapView";
 
@@ -184,9 +184,9 @@ export default function UserDashboard() {
       {result && (
         <div className="smart-results">
           <div className="results-meta">
-            <span>Searched: <strong>{result.searched.join(", ")}</strong></span>
-            <span>Shops in range: <strong>{result.totalShopsInRange}</strong></span>
-            <span>With stock: <strong>{result.shopsWithStock}</strong></span>
+            <span>Searched: <strong>{(result.searched || []).join(", ") || "—"}</strong></span>
+            <span>Shops in range: <strong>{result.totalShopsInRange ?? 0}</strong></span>
+            <span>With stock: <strong>{result.shopsWithStock ?? 0}</strong></span>
           </div>
 
           {result.count === 0 ? (
@@ -208,7 +208,7 @@ export default function UserDashboard() {
 
               {/* ── Combo cards ── */}
               <div className="combo-list">
-                <h3><Route size={18} /> Route Options</h3>
+                <h3><RouteIcon size={18} /> Route Options</h3>
                 {result.combos.map((c, idx) => (
                   <div
                     className={`combo-card ${selectedCombo === idx ? "combo-active" : ""}`}

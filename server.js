@@ -14,8 +14,9 @@ app.use(express.urlencoded({ extended: true }));
 // ─── Routes ─────────────────────────────────
 app.use("/api/auth", require("./routes/auth"));
 app.use("/api/shop", require("./routes/shop"));
-app.use("/api/medicine", require("./routes/medicine"));
+// smart-search MUST come before the generic /api/medicine to avoid interception
 app.use("/api/medicine/smart-search", require("./routes/smartSearch"));
+app.use("/api/medicine", require("./routes/medicine"));
 app.use("/api/admin", require("./routes/admin"));
 
 // Health check

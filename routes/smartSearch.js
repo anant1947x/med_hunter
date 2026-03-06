@@ -334,6 +334,9 @@ router.post("/", async (req, res) => {
       return res.json({
         count: 0,
         combos: [],
+        searched: normalizedNames,
+        totalShopsInRange: 0,
+        shopsWithStock: 0,
         message: "No medicines found matching your search",
       });
     }
@@ -363,6 +366,9 @@ router.post("/", async (req, res) => {
       return res.json({
         count: 0,
         combos: [],
+        searched: normalizedNames,
+        totalShopsInRange: 0,
+        shopsWithStock: 0,
         message: "No approved shops found within range",
       });
     }
@@ -416,6 +422,9 @@ router.post("/", async (req, res) => {
       return res.json({
         count: 0,
         combos: [],
+        searched: normalizedNames,
+        totalShopsInRange: approvedShops.length,
+        shopsWithStock: 0,
         message: "No shops have the requested medicines in stock",
       });
     }
