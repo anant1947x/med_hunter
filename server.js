@@ -15,6 +15,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use("/api/auth", require("./routes/auth"));
 app.use("/api/shop", require("./routes/shop"));
 app.use("/api/medicine", require("./routes/medicine"));
+app.use("/api/medicine/smart-search", require("./routes/smartSearch"));
 app.use("/api/admin", require("./routes/admin"));
 
 // Health check

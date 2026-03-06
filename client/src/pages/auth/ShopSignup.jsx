@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import toast from "react-hot-toast";
 import { Store, Upload, MapPin } from "lucide-react";
+import LocationPicker from "../../components/LocationPicker";
 
 export default function ShopSignup() {
   const { user, shopSignupStep1, shopRegister, logout } = useAuth();
@@ -184,32 +185,26 @@ export default function ShopSignup() {
               />
             </div>
 
-            <div className="form-row">
-              <div className="form-group">
-                <label>Longitude</label>
-                <input
-                  type="number"
-                  step="any"
-                  value={shop.longitude}
-                  onChange={(e) => setShop({ ...shop, longitude: e.target.value })}
-                  placeholder="77.5946"
-                  required
-                />
+            <div className="form-group">
+              <label><MapPin size={14} /> Shop Location (click map or detect)</label>
+              <LocationPicker
+                value={{ lat: parseFloat(shop.latitude) || 0, lng: parseFloat(shop.longitude) || 0 }}
+                onChange={({ lat, lng }) =>
+                  setShop((s) => ({ ...s, latitude: lat.toFixed(6), longitude: lng.toFixed(6) }))
+                }
+                height="260px"
+              />
+              <div className="form-row" style={{ marginTop: ".5rem" }}>
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <small className="text-muted">Lng: {shop.longitude || "—"}</small>
+                </div>
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <small className="text-muted">Lat: {shop.latitude || "—"}</small>
+                </div>
+                <button type="button" className="btn btn-sm btn-ghost" onClick={detectLocation}>
+                  <MapPin size={16} /> Detect
+                </button>
               </div>
-              <div className="form-group">
-                <label>Latitude</label>
-                <input
-                  type="number"
-                  step="any"
-                  value={shop.latitude}
-                  onChange={(e) => setShop({ ...shop, latitude: e.target.value })}
-                  placeholder="12.9716"
-                  required
-                />
-              </div>
-              <button type="button" className="btn btn-sm btn-ghost" onClick={detectLocation}>
-                <MapPin size={16} /> Detect
-              </button>
             </div>
 
             <div className="form-group">

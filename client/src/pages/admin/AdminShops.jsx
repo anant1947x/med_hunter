@@ -1,13 +1,17 @@
 import { useState, useEffect, useCallback } from "react";
 import API from "../../api/axios";
 import toast from "react-hot-toast";
-import { Store, CheckCircle, XCircle, PauseCircle, Eye } from "lucide-react";
+import { Store, CheckCircle, XCircle, PauseCircle, Eye, Map as MapIcon, List } from "lucide-react";
+import MapView from "../../components/MapView";
+
+const STATUS_COLORS = { APPROVED: "#16a34a", PENDING: "#d97706", REJECTED: "#dc2626" };
 
 export default function AdminShops() {
   const [shops, setShops] = useState([]);
   const [filter, setFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [viewInventory, setViewInventory] = useState(null); // { shopId, shopName, items }
+  const [viewMode, setViewMode] = useState("table"); // "table" | "map"
 
   const fetchShops = useCallback(async () => {
     try {
@@ -53,23 +57,60 @@ export default function AdminShops() {
         <h1><Store size={24} /> Manage Shops</h1>
       </div>
 
-      {/* Filter tabs */}
-      <div className="tab-bar">
-        {["", "PENDING", "APPROVED", "REJECTED"].map((f) => (
+      {/* Filter tabs + view toggle */}
+      <div className="tab-bar" style={{ justifyContent: "space-between" }}>
+        <div style={{ display: "flex", gap: ".5rem", flexWrap: "wrap" }}>
+          {["", "PENDING", "APPROVED", "REJECTED"].map((f) => (
+            <button
+              key={f}
+              className={`tab ${filter === f ? "active" : ""}`}
+              onClick={() => setFilter(f)}
+            >
+              {f || "All"}
+            </button>
+          ))}
+        </div>
+        <div style={{ display: "flex", gap: ".35rem" }}>
           <button
-            key={f}
-            className={`tab ${filter === f ? "active" : ""}`}
-            onClick={() => setFilter(f)}
+            className={`btn btn-sm ${viewMode === "table" ? "btn-primary" : "btn-ghost"}`}
+            onClick={() => setViewMode("table")}
           >
-            {f || "All"}
+            <List size={14} /> Table
           </button>
-        ))}
+          <button
+            className={`btn btn-sm ${viewMode === "map" ? "btn-primary" : "btn-ghost"}`}
+            onClick={() => setViewMode("map")}
+          >
+            <MapIcon size={14} /> Map
+          </button>
+        </div>
       </div>
 
       {shops.length === 0 ? (
         <div className="empty-state">
           <Store size={48} />
           <p>No shops found</p>
+        </div>
+      ) : viewMode === "map" ? (
+        /* ── Map View ── */
+        <div style={{ marginBottom: "1.5rem" }}>
+          <MapView
+            markers={shops
+              .filter((s) => s.location?.coordinates)
+              .map((s) => ({
+                lat: s.location.coordinates[1],
+                lng: s.location.coordinates[0],
+                label: s.shopName,
+                color: STATUS_COLORS[s.status] || "#64748b",
+                details: `${s.status} — Owner: ${s.owner?.name || "N/A"}`,
+              }))}
+            height="500px"
+          />
+          <div className="map-legend">
+            <span><span className="legend-dot" style={{ background: STATUS_COLORS.APPROVED }}></span> Approved</span>
+            <span><span className="legend-dot" style={{ background: STATUS_COLORS.PENDING }}></span> Pending</span>
+            <span><span className="legend-dot" style={{ background: STATUS_COLORS.REJECTED }}></span> Rejected</span>
+          </div>
         </div>
       ) : (
         <div className="table-wrap">
